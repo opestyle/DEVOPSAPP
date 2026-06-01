@@ -1,6 +1,17 @@
+# Dependencies
 node_modules/
+
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.backup
 .terraform.lock.hcl
 *.tfvars
+iam_policy.json
+
+# Secrets & credentials
+.env
+*.pem
+*.key
+kubeconfig
+*.kubeconfig
