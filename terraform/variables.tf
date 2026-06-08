@@ -3,7 +3,7 @@ variable "region" {
 }
 
 variable "cluster_name" {
-  default = "landmark-eks-cluster"
+  default = "training-cluster"
 }
 
 variable "vpc_cidr" {

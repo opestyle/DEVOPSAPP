@@ -17,14 +17,39 @@ resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
   role       = aws_iam_role.eks_cluster.name
 }
 
+# --- Node Security Group ---
+resource "aws_security_group" "node" {
+  name   = "${var.cluster_name}-node-sg"
+  vpc_id = aws_vpc.main.id
+
+  ingress {
+    from_port = 0
+    to_port   = 0
+    protocol  = "-1"
+    self      = true
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    "kubernetes.io/cluster/${var.cluster_name}" = "owned"
+  }
+}
+
 # --- EKS Cluster ---
 resource "aws_eks_cluster" "main" {
   name     = var.cluster_name
   role_arn = aws_iam_role.eks_cluster.arn
 
   vpc_config {
-    subnet_ids             = aws_subnet.public[*].id
-    endpoint_public_access = true
+    subnet_ids              = aws_subnet.public[*].id
+    endpoint_public_access  = true
+    security_group_ids      = [aws_security_group.node.id]
   }
 
   depends_on = [aws_iam_role_policy_attachment.eks_cluster_policy]
@@ -66,7 +91,13 @@ resource "aws_eks_node_group" "nodes" {
   node_role_arn   = aws_iam_role.node_group.arn
   subnet_ids      = aws_subnet.public[*].id
 
-  instance_types = ["t3.medium"]
+  instance_types    = ["t3.medium"]
+  node_role_arn     = aws_iam_role.node_group.arn
+
+  remote_access {
+    ec2_ssh_key               = null
+    source_security_group_ids = [aws_security_group.node.id]
+  }
 
   scaling_config {
     desired_size = 2
